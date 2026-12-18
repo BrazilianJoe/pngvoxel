@@ -8,11 +8,25 @@
 
 [Draft v1 specification](SPEC.md) · [Example files](examples/) · [Reference codec](pngvoxel.mjs) · [VNG for delivery](https://github.com/BrazilianJoe/vng)
 
+## Two filenames, one format
+
+Use `.pngvoxel` by default. Choose **`.voxel.png`** when an editor, file picker or web host recognizes images by the final `.png` extension. [torch.pngvoxel](examples/torch.pngvoxel) and [torch.voxel.png](examples/torch.voxel.png) are byte-for-byte identical. Rename the file without re-exporting it. Serve either as `image/png`.
+
+The suffix helps tools recognize the image. Some editors and image optimizers still strip `voXL` or reorder the palette, so keep the original and validate the file after saving.
+
 ## How the sheet defines a model
 
 One `voXL` chunk immediately after `IHDR` tells a reader how to stack the slices and where to place the model. Its 12-byte payload is enough to describe the layout without a separate manifest.
 
-The [torch](examples/torch.pngvoxel) has this metadata, shown in hexadecimal.
+The complete chunk occupies **24 bytes**. PNG supplies the framing. Only **bytes 41–52** contain the voxel metadata. These offsets start at zero.
+
+```text
+PNG signature + IHDR  |        voXL chunk (33–56)           |  PLTE and remaining PNG chunks
+                      | length | type |   metadata   | CRC  |
+File bytes      0–32  | 33–36  |37–40 |    41–52     |53–56 |  57 onward
+```
+
+Here are just the 12 metadata bytes from the [torch](examples/torch.voxel.png), in hexadecimal.
 
 ```text
 01       05 05 09    09        00      02 02 00    00 00 00
@@ -49,8 +63,6 @@ The first **57 bytes** let you inspect the layout and origin without decoding pi
 
 On the original sheet, voxel (2, 2, 4) is at pixel (22, 2). With three columns it moves to pixel (7, 7). Its palette index stays 4. [See the coordinate formulas and validation rules](SPEC.md).
 
-**Editing tip.** Some editors and image optimizers strip `voXL` or reorder the palette. Keep the original, update the metadata when the layout changes and validate the exported file before serving it.
-
 ## Examples
 
 | Source | Dimensions | Pivot | What to look for |
@@ -61,12 +73,12 @@ On the original sheet, voxel (2, 2, 4) is at pixel (22, 2). With three columns i
 
 ## Delivery
 
-Serve the original file as `image/png`, or [convert to VNG for Brotli delivery](https://github.com/BrazilianJoe/vng/blob/main/DELIVERY.md). The converter preserves the voxel indices, ordered palette and pivot.
+The converter accepts both filenames in either direction. You can also [convert to VNG for Brotli delivery](https://github.com/BrazilianJoe/vng/blob/main/DELIVERY.md). The converter preserves the voxel indices, ordered palette and pivot.
 
 ```sh
 node --test formats.test.mjs
-node convert.mjs examples/torch.pngvoxel torch.vng
-node convert.mjs torch.vng roundtrip.pngvoxel
+node convert.mjs examples/torch.voxel.png torch.vng
+node convert.mjs torch.vng roundtrip.voxel.png
 ```
 
 [Draft specification](SPEC.md) · [Tests](formats.test.mjs) · [Agent instructions](AGENTS.md)

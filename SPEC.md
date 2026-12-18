@@ -1,12 +1,30 @@
 # PNGvoxel v1 · Draft specification
 
-**Status** · Proposed interchange profile for a single voxel brick. **Extension** · `.pngvoxel`. **Suggested media type** · `image/png`.
+**Status** · Proposed interchange profile for a single voxel brick. **Filenames** · `.pngvoxel` or `.voxel.png`. **Suggested media type** · `image/png`.
 
 A PNGvoxel file represents one voxel brick. It MUST conform to the [PNG standard](https://www.w3.org/TR/png-3/) and the additional constraints below. Offsets and coordinates start at zero. Readers MUST reject violations of either specification.
 
+Both suffixes identify the same byte layout. Use `.voxel.png` for compatibility with tools that expect `.png`. Readers MUST validate the contents regardless of filename.
+
 ## 1. Define the brick with voXL
 
-The case-sensitive private ancillary chunk `voXL` MUST immediately follow IHDR and carry exactly twelve bytes. Each field is an unsigned byte, even when several fields appear together below.
+The case-sensitive private ancillary chunk `voXL` MUST immediately follow `IHDR`. It spans file bytes **33–56** inclusive. Its length, type and checksum use standard PNG framing.
+
+### Where the metadata starts and ends
+
+| File bytes | Size | Meaning | [Torch](examples/torch.voxel.png) bytes (hex) |
+| --- | ---: | --- | --- |
+| 0–7 | 8 | PNG signature | `89 50 4E 47 0D 0A 1A 0A` |
+| 8–32 | 25 | PNG `IHDR` chunk | … |
+| 33–36 | 4 | PNG length field, counting only the payload | `00 00 00 0C` |
+| 37–40 | 4 | PNG type field, ASCII `voXL` | `76 6F 58 4C` |
+| **41–52** | **12** | **PNGvoxel metadata** | `01 05 05 09 09 00 02 02 00 00 00 00` |
+| 53–56 | 4 | PNG CRC-32 over bytes 37–52 (type and payload) | `CD A0 9E 5F` |
+| 57 onward | Variable | PNG `PLTE` chunk and the rest of the sheet | … |
+
+### The 12-byte payload
+
+Each field is an unsigned byte. In JavaScript, `bytes.subarray(41, 53)` selects exactly the payload. The end offset is exclusive.
 
 | Payload byte | File byte | Field | Required value |
 | --- | --- | --- | --- |
@@ -23,7 +41,7 @@ A writer MUST keep the metadata consistent with the sheet after an edit. Changin
 
 ## 2. Read the metadata
 
-1. Read the first 57 bytes. Verify the PNG signature, `IHDR` and `voXL`, including both chunk lengths and CRCs. The `voXL` type occupies bytes 37–40, its payload bytes 41–52 and its CRC bytes 53–56.
+1. Read the first 57 bytes. Verify the PNG signature, `IHDR` and `voXL`, including both chunk lengths and CRCs.
 2. Check every field against the table. Require Ox < W, Oy < H and Oz < D. Reject missing metadata, unsupported versions and nonzero flags or reserved bytes.
 3. Check the image dimensions against the formulas below. At this point the reader knows the layout, pivot and bit depth. The rest of the file still requires validation before use.
 

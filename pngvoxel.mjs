@@ -19,8 +19,12 @@ function paeth(a, b, c) {
   return x <= y && x <= z ? a : y <= z ? b : c;
 }
 
-function chunkAt(b, start) {
+function chunkAt(b, start, expectedType) {
   if (start + 12 > b.length) throw Error("Truncated PNG chunk");
+  // A different chunk may extend beyond the 57-byte prefix.
+  const type = b.toString("latin1", start + 4, start + 8);
+  if (expectedType && type !== expectedType)
+    throw Error("Expected " + expectedType + " chunk at byte " + start);
   const size = b.readUInt32BE(start);
   const end = start + 8 + size;
   if (size > 0x7fffffff || end + 4 > b.length)
@@ -28,18 +32,11 @@ function chunkAt(b, start) {
   if (crc32(b.subarray(start + 4, end)) !== b.readUInt32BE(end))
     throw Error("Bad CRC");
   return {
-    type: b.toString("latin1", start + 4, start + 8),
+    type,
     data: b.subarray(start + 8, end),
     next: end + 4,
   };
 }
-function expectChunk(b, start, type) {
-  const entry = chunkAt(b, start);
-  if (entry.type !== type)
-    throw Error("Expected " + type + " at byte " + start);
-  return entry;
-}
-
 // Only the signature, IHDR and voXL are checked here. The palette and pixels
 // are intentionally untouched so callers can inspect a 57-byte prefix.
 export function readPngvoxelHeader(input) {
@@ -50,7 +47,7 @@ export function readPngvoxelHeader(input) {
     Math.min(57, input.byteLength),
   );
   if (!signature.equals(b.subarray(0, 8))) throw Error("Expected PNG");
-  const { data: ih, next } = expectChunk(b, 8, "IHDR");
+  const { data: ih, next } = chunkAt(b, 8, "IHDR");
   if (
     ih.length !== 13 ||
     ih[9] !== 3 ||
@@ -60,7 +57,7 @@ export function readPngvoxelHeader(input) {
     ![1, 2, 4, 8].includes(ih[8])
   )
     throw Error("Invalid indexed PNG profile");
-  const { data: meta } = expectChunk(b, next, "voXL");
+  const { data: meta } = chunkAt(b, next, "voXL");
   if (
     meta.length !== 12 ||
     meta[0] !== 1 ||
@@ -89,8 +86,8 @@ function layout({ w, h, d }, cols, bits) {
 export function readPngvoxel(input) {
   const { w, h, d, origin, cols, bits } = readPngvoxelHeader(input);
   const b = Buffer.from(input.buffer, input.byteOffset, input.byteLength);
-  const { data: plte, next } = expectChunk(b, 57, "PLTE");
-  const { data: trns, next: offset } = expectChunk(b, next, "tRNS");
+  const { data: plte, next } = chunkAt(b, 57, "PLTE");
+  const { data: trns, next: offset } = chunkAt(b, next, "tRNS");
   if (
     plte.length < 3 ||
     plte.length > 3 * 2 ** bits ||
@@ -112,7 +109,7 @@ export function readPngvoxel(input) {
   const grid = { w, h, d, origin, palette };
   const { W, H, stride } = layout(grid, cols, bits);
   const parts = [];
-  let part = expectChunk(b, offset, "IDAT");
+  let part = chunkAt(b, offset, "IDAT");
   while (part.type === "IDAT") {
     if (part.data.length) parts.push(part.data);
     part = chunkAt(b, part.next);

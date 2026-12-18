@@ -4,4 +4,5 @@ node_modules/
 *.log
 /torch.vng
 /roundtrip.pngvoxel
+/roundtrip.voxel.png
 /edited.pngvoxel

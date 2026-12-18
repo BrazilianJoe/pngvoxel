@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { readVng, writeVng } from "./vng.mjs";
 import {
@@ -27,6 +30,40 @@ test("all example pairs, including the partial alpha vector", () => {
     roundTrip(readVng(new Uint8Array(bytes)));
   }
 });
+test("torch filenames and documented voXL boundaries", () => {
+  const bytes = readFileSync("examples/torch.voxel.png");
+  assert.deepEqual(bytes, readFileSync("examples/torch.pngvoxel"));
+  assert.equal(bytes.readUInt32BE(33), 12);
+  assert.equal(bytes.toString("ascii", 37, 41), "voXL");
+  assert.equal(bytes.toString("hex", 41, 53), "010505090900020200000000");
+  assert.equal(bytes.readUInt32BE(53), 0xcda09e5f);
+  assert.equal(bytes.readUInt32BE(53), crc32(bytes.subarray(37, 53)));
+  assert.equal(bytes.toString("ascii", 61, 65), "PLTE");
+});
+
+test("CLI accepts both suffixes, validates metadata and refuses overwrites", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "pngvoxel-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const convert = (input, output) =>
+    spawnSync(process.execPath, ["convert.mjs", input, output], { encoding: "utf8" });
+  const expected = readFileSync("examples/torch.vng");
+  for (const suffix of [".pngvoxel", ".voxel.png"]) {
+    const sheet = join(dir, "test" + suffix);
+    const vng = sheet + ".vng";
+    const first = convert("examples/torch.vng", sheet);
+    assert.equal(first.status, 0, first.stderr);
+    const second = convert(sheet, vng);
+    assert.equal(second.status, 0, second.stderr);
+    assert.deepEqual(readFileSync(vng), expected);
+    assert.match(convert("examples/glass.vng", sheet).stderr, /EEXIST/);
+    assert.deepEqual(writeVng(readPngvoxel(readFileSync(sheet))), new Uint8Array(expected));
+  }
+  const fake = join(dir, "missing.voxel.png");
+  const torch = readFileSync("examples/torch.voxel.png");
+  writeFileSync(fake, Buffer.concat([torch.subarray(0, 33), torch.subarray(57)]));
+  assert.match(convert(fake, fake + ".vng").stderr, /Expected voXL/);
+});
+
 test("published glass bytes, origin and equal RGB with distinct alpha", () => {
   const bytes = readFileSync("examples/glass.vng");
   assert.equal(
