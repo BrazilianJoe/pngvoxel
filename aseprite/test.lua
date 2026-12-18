@@ -1,9 +1,10 @@
 -- Run from the repository root in Aseprite batch mode. See aseprite/README.md.
 local mod = dofile("aseprite/pngvoxel.lua")
 local out = assert(app.params["out"], "Provide a fresh output directory")
-local command
-init({newCommand=function(_,spec) command=spec end})
-assert(command.id=="ExportPNGvoxel" and command.group=="file_export_1")
+local commands = {}
+init({newCommand=function(_,spec) commands[spec.id]=spec.group end})
+assert(commands.ExportPNGvoxel=="file_export_1")
+assert(commands.PreviewPNGvoxel=="view_new")
 
 local function read(path)
   local file = assert(io.open(path,"rb"))
@@ -25,7 +26,17 @@ for _, item in ipairs{{"torch",5,5,9,2,2,0},{"glass",2,2,2,1,0,0},{"cottage",43,
   assert(d.w==w and d.h==h and d.depth==depth)
   assert(d.x==x and d.y==y and d.z==z)
   d.path = app.fs.joinPath(out, name.."-export.voxel.png")
+  local model = mod.snapshot(sprite,1,d)
+  local reference = read("examples/"..name..".vng")
+  assert(model.grid == reference:sub(12+4*reference:byte(11)))
+  assert(#model.grid == w*h*depth)
+  local base = mod.render(model,{yaw=32,pitch=23,zoom=1},160,128)
+  local other = mod.render(model,{yaw=60,pitch=-20,zoom=1},160,128)
+  local marked = mod.render(model,{yaw=32,pitch=23,zoom=1,pivot=true},160,128)
+  assert(base.bytes ~= other.bytes and base.bytes ~= marked.bytes)
+  assert(base:saveAs(app.fs.joinPath(out,name.."-preview.png")))
   d.x=w
+  assert(not pcall(mod.snapshot,sprite,1,d))
   assert(not pcall(mod.exportSheet,sprite,1,d))
   d.x=x+0.0
   mod.exportSheet(sprite,1,d)

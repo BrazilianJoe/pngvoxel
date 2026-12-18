@@ -1,8 +1,8 @@
 {
   "name": "pngvoxel",
   "displayName": "PNGvoxel",
-  "description": "Export the current indexed sheet with slice dimensions and a voxel origin.",
-  "version": "0.1.0",
+  "description": "Preview and export indexed voxel sheets with live rotation, zoom and a visible origin.",
+  "version": "0.2.0",
   "author": {
     "name": "BrazilianJoe",
     "url": "https://github.com/BrazilianJoe"

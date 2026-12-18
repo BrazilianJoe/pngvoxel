@@ -11,7 +11,7 @@
 ## Get the tools
 
 - **[Download the standalone CLI](https://github.com/BrazilianJoe/pngvoxel/releases/tag/v0.1.0)** for Windows, Linux or macOS on x64 and ARM64. [Export, strip or convert a model](cmd/pngvoxel/README.md) without installing a runtime.
-- **[Download the Aseprite extension](https://github.com/BrazilianJoe/pngvoxel/releases/download/v0.1.0/pngvoxel-0.1.0.aseprite-extension)** to export the current indexed sheet with editable slice dimensions and origin. [Installation and first export](aseprite/README.md).
+- **[Download the Aseprite extension](https://github.com/BrazilianJoe/pngvoxel/releases/download/aseprite-v0.2.0/pngvoxel-0.2.0.aseprite-extension)** to rotate a live voxel preview while you paint. Choose **View → PNGvoxel Preview…** and export directly from the preview. [Installation and controls](aseprite/README.md).
 - **[Use the Node.js reference API](#read-and-write-the-metadata)** directly from this repository. No dependencies are required.
 
 ## Two filenames, one format

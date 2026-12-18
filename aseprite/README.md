@@ -1,6 +1,19 @@
-# Aseprite exporter
+# PNGvoxel for Aseprite
 
-[Download the extension](https://github.com/BrazilianJoe/pngvoxel/releases/download/v0.1.0/pngvoxel-0.1.0.aseprite-extension) and select it in **Edit → Preferences → Extensions → Add Extension**. The exporter runs inside Aseprite with its built-in Lua and PNG encoder. You can use it independently of the command-line tool.
+[Download the extension](https://github.com/BrazilianJoe/pngvoxel/releases/download/aseprite-v0.2.0/pngvoxel-0.2.0.aseprite-extension) and select it in **Edit → Preferences → Extensions → Add Extension**. The extension runs inside Aseprite with its built-in Lua and PNG encoder. You can use it independently of the command-line tool.
+
+## Preview while painting
+
+![Cottage rendered from the indexed sheet by the extension](../assets/cottage-preview.png)
+
+Choose **View → PNGvoxel Preview…** with an indexed sheet open. Move the floating preview beside your canvas and edit as usual. The view follows the active frame, visible layers and edits. Switching to a different sprite closes the window.
+
+- **Drag** to orbit. **Scroll** to zoom. **Double-click** or choose **Reset** to restore the camera.
+- **W / H / D** sets one tile's width and height and the number of slices. For the [cottage](../examples/cottage.pngvoxel), open a copy named `cottage.voxel.png`. It has 43 × 43 × 40 cells in five columns, with origin (21, 21, 0).
+- **X / Y / Z** sets the origin. **Mark origin** draws a crosshair over the projected center of that cell, even when hidden.
+- **Refresh** rebuilds the preview from the current frame. **Export…** opens the export dialog with your preview settings. Changes to these controls leave the working image untouched.
+
+The orthographic preview traces rays through the palette indices, skips air and blends translucent cells. It uses a lower resolution during rotation and restores full resolution on release. The preview's shading, background and marker stay out of the export.
 
 ## Export a sheet
 
@@ -24,6 +37,6 @@ mkdir export-test
 aseprite --batch --script-param out=export-test --script aseprite/test.lua
 ```
 
-The batch test checks the torch, glass and cottage, the origin bounds, the source bytes and overwrite protection. For an independent check, convert a result to VNG and compare it with the corresponding `.vng` fixture.
+The batch test compares preview grid bytes with the reference VNG files and checks rotation, origin markers, the source bytes and overwrite protection for the torch, glass and cottage. For an independent check, convert a result to VNG and compare it with the corresponding `.vng` fixture.
 
 To package the extension, put `package.json`, `pngvoxel.lua`, this README and the repository LICENSE at the root of a ZIP archive. Use the `.aseprite-extension` suffix.
