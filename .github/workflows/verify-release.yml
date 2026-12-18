@@ -1,0 +1,90 @@
+name: Verify published PNGvoxel 0.1.0
+on:
+  push:
+    branches: [codex/verify-pngvoxel-0.1.0]
+permissions: {}
+jobs:
+  smoke:
+    name: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            archive: pngvoxel-0.1.0-windows-x64.zip
+            digest: "58f01c25225e5504b3b151a5fa0a79cfa84c6fb9dddd7a0d2f392e194a628ced"
+          - runner: windows-11-arm
+            archive: pngvoxel-0.1.0-windows-arm64.zip
+            digest: "a12829e58266cb370ad91cbd1e6785d8298cc31151d2f0e21a5a0309a0074f22"
+          - runner: ubuntu-24.04
+            archive: pngvoxel-0.1.0-linux-x64.zip
+            digest: "20cc8dcb81628f686c68b14e11d80f3e3e9d809a6aa54a61f297206533208d6e"
+          - runner: ubuntu-24.04-arm
+            archive: pngvoxel-0.1.0-linux-arm64.zip
+            digest: "e3ec5fe5ae2c5097c152a59f80a7ad87ce5cfda61a761d4c4f0cc27492a2e6bf"
+          - runner: macos-15-intel
+            archive: pngvoxel-0.1.0-macos-x64.zip
+            digest: "96285f53a7f02ddc81a2bf0edc424f7a4f028fa944b659e4b3e7676deeb622a7"
+          - runner: macos-15
+            archive: pngvoxel-0.1.0-macos-arm64.zip
+            digest: "edc47581e25f1678e297d9a391e112417cbb232b401a6eeae6af80f41a7b9877"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - name: Download, verify SHA-256 and run the shipped executable
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          DIGEST: ${{ matrix.digest }}
+        run: |
+          set -eu
+          curl --fail --location --silent --show-error --retry 3 -o "$ARCHIVE" "https://github.com/BrazilianJoe/pngvoxel/releases/download/v0.1.0/$ARCHIVE"
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; else py=python3; fi
+          "$py" - "$ARCHIVE" "$DIGEST" <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json, os, platform, subprocess, sys, tempfile, zipfile
+
+          archive = Path(sys.argv[1]).resolve()
+          assert sha256(archive.read_bytes()).hexdigest() == sys.argv[2]
+          print("Verified archive", archive.name, "on", platform.system(), platform.machine(), flush=True)
+          with tempfile.TemporaryDirectory() as tmp:
+              target = Path(tmp) / "test with spaces"
+              target.mkdir()
+              with zipfile.ZipFile(archive) as z:
+                  assert z.testzip() is None
+                  z.extractall(target)
+                  exe = target / ("pngvoxel.exe" if os.name == "nt" else "pngvoxel")
+                  if os.name != "nt":
+                      mode = z.getinfo("pngvoxel").external_attr >> 16
+                      assert mode & 0o111, "missing executable bit in archive"
+                      exe.chmod(mode & 0o777)
+              def run(*args, fail=False):
+                  r = subprocess.run([str(exe), *args], cwd=target, capture_output=True, text=True, timeout=10)
+                  assert (r.returncode == 0 if not fail else r.returncode > 0), (args, r.returncode, r.stderr)
+                  print(r.stdout.strip() if not fail else "Rejected as expected: " + " ".join(args))
+              source = target / "torch.voxel.png"
+              initial = source.read_bytes()
+              run("--help")
+              run("export", source.name)
+              sidecar = target / "torch.metadata"
+              expected = dict(version=1, width=5, height=5, depth=9, columns=9, flags=0,
+                              origin=[2,2,0], reserved=[0,0,0])
+              assert json.loads(sidecar.read_bytes()) == expected
+              run("strip", source.name)
+              assert (target / "torch.png").read_bytes() == initial[:33] + initial[57:]
+              run(source.name, "torch.vng")
+              vng = (target / "torch.vng").read_bytes()
+              assert sha256(vng).hexdigest() == "028a87041bcae7c4406c3090ad5bf3b2816e8dbc8f36c6f1aa22d03833c7d689"
+              run("torch.vng", "round trip.pngvoxel")
+              run("round trip.pngvoxel", "again.vng")
+              assert (target / "again.vng").read_bytes() == vng
+              sidecar.write_bytes(b"keep this")
+              run("export", source.name, fail=True)
+              assert sidecar.read_bytes() == b"keep this"
+              assert source.read_bytes() == initial
+              (target / "bad.voxel.png").write_bytes(initial[:53]+bytes([initial[53]^1])+initial[54:])
+              run("bad.voxel.png", "bad.vng", fail=True)
+              assert not (target / "bad.vng").exists()
+              print("PASS: metadata, strip, reference VNG, round trip, overwrite refusal and CRC rejection")
+          PY
