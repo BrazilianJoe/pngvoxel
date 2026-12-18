@@ -3,3 +3,5 @@
 *.png binary
 *.pngvoxel binary
 *.vng binary
+*.go text eol=lf
+*.lua text eol=lf

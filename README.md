@@ -8,6 +8,12 @@
 
 [Draft v1 specification](SPEC.md) · [Example files](examples/) · [Reference codec](pngvoxel.mjs) · [VNG for delivery](https://github.com/BrazilianJoe/vng)
 
+## Get the tools
+
+- **[Download the standalone CLI](https://github.com/BrazilianJoe/pngvoxel/releases/tag/v0.1.0)** for Windows, Linux or macOS on x64 and ARM64. [Export, strip or convert a model](cmd/pngvoxel/README.md) without installing a runtime.
+- **[Download the Aseprite extension](https://github.com/BrazilianJoe/pngvoxel/releases/download/v0.1.0/pngvoxel-0.1.0.aseprite-extension)** to export the current indexed sheet with editable slice dimensions and origin. [Installation and first export](aseprite/README.md).
+- **[Use the Node.js reference API](#read-and-write-the-metadata)** directly from this repository. No dependencies are required.
+
 ## Two filenames, one format
 
 Use `.pngvoxel` by default. Choose **`.voxel.png`** when an editor, file picker or web host recognizes images by the final `.png` extension. [torch.pngvoxel](examples/torch.pngvoxel) and [torch.voxel.png](examples/torch.voxel.png) are byte-for-byte identical. Rename the file without re-exporting it. Serve either as `image/png`.
@@ -16,7 +22,7 @@ The suffix helps tools recognize the image. Some editors and image optimizers st
 
 ## Export metadata and strip a copy
 
-Before editing in a tool that discards `voXL`, save the metadata alongside a plain PNG. Run either command independently or both together from the repository root with Node.js 24.
+Before editing in a tool that discards `voXL`, save the metadata alongside a plain PNG. The examples below use Node.js 24 from the repository root. With the standalone tool, replace `node convert.mjs` with the path to the executable.
 
 ```sh
 node convert.mjs export examples/torch.voxel.png

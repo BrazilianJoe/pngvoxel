@@ -6,3 +6,6 @@ node_modules/
 /roundtrip.pngvoxel
 /roundtrip.voxel.png
 /edited.pngvoxel
+/cmd/pngvoxel/pngvoxel
+/cmd/pngvoxel/pngvoxel.exe
+/export-test/

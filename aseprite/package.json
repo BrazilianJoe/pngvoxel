@@ -1,0 +1,22 @@
+{
+  "name": "pngvoxel",
+  "displayName": "PNGvoxel",
+  "description": "Export the current indexed sheet with slice dimensions and a voxel origin.",
+  "version": "0.1.0",
+  "author": {
+    "name": "BrazilianJoe",
+    "url": "https://github.com/BrazilianJoe"
+  },
+  "publisher": "BrazilianJoe",
+  "license": "MIT",
+  "categories": [
+    "Scripts"
+  ],
+  "contributes": {
+    "scripts": [
+      {
+        "path": "./pngvoxel.lua"
+      }
+    ]
+  }
+}
