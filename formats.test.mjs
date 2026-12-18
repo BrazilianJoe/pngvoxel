@@ -1,0 +1,200 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
+import { readVng, writeVng } from "./vng.mjs";
+import {
+  readPngvoxelHeader,
+  readPngvoxel,
+  writePngvoxel,
+} from "./pngvoxel.mjs";
+
+function roundTrip(grid, cols) {
+  const bytes = writeVng(grid);
+  const png = writePngvoxel(grid, cols);
+  assert.deepEqual(readVng(bytes), grid);
+  assert.deepEqual(readPngvoxel(png), grid);
+  assert.deepEqual(writeVng(readPngvoxel(png)), bytes);
+  return png;
+}
+test("all example pairs, including the partial alpha vector", () => {
+  const names = readdirSync("examples").filter((n) => n.endsWith(".vng"));
+  assert.equal(names.length, 3);
+  for (const name of names) {
+    const bytes = readFileSync("examples/" + name);
+    const png = readFileSync("examples/" + name.replace(".vng", ".pngvoxel"));
+    assert.ok(bytes.equals(writeVng(readPngvoxel(png))));
+    roundTrip(readVng(new Uint8Array(bytes)));
+  }
+});
+test("published glass bytes, origin and equal RGB with distinct alpha", () => {
+  const bytes = readFileSync("examples/glass.vng");
+  assert.equal(
+    bytes.toString("hex"),
+    "564e47010202020100000220a0f08020a0f0ff0002020001010101",
+  );
+  const g = readVng(bytes);
+  assert.deepEqual(g.origin, [1, 0, 0]);
+  assert.deepEqual([...g.palette], [32, 160, 240, 128, 32, 160, 240, 255]);
+  assert.deepEqual([...g.indices], [0, 2, 2, 0, 1, 1, 1, 1]);
+});
+test("all bit widths, unused tiles, non-byte-aligned rows and duplicate entries", () => {
+  for (const [n, bits] of [
+    [0, 1],
+    [1, 1],
+    [3, 2],
+    [15, 4],
+    [16, 8],
+    [255, 8],
+  ]) {
+    const palette = new Uint8Array(n * 4).fill(1);
+    const g = {
+      w: 5,
+      h: 3,
+      d: 5,
+      origin: [4, 2, 4],
+      palette,
+      indices: Uint8Array.from({ length: 75 }, (_, i) => n - (i % (n + 1))),
+    };
+    const b = roundTrip(g, 3);
+    assert.equal(b[24], bits);
+  }
+});
+test("maximum size and every nonzero alpha", () => {
+  const palette = new Uint8Array(1020);
+  for (let i = 1; i <= 255; i++) palette[i * 4 - 1] = i;
+  const g = {
+    w: 64,
+    h: 64,
+    d: 64,
+    origin: [63, 63, 63],
+    palette,
+    indices: Uint8Array.from({ length: 64 ** 3 }, (_, i) => i % 256),
+  };
+  assert.equal(writeVng(g).length, 263175);
+  roundTrip(g, 8);
+});
+test("reject corrupt VNG, truncated and trailing data", () => {
+  const b = readFileSync("examples/glass.vng");
+  for (const [pos, v] of [
+    [0, 1],
+    [3, 2],
+    [4, 0],
+    [5, 65],
+    [7, 2],
+    [10, 9],
+    [14, 0],
+    [19, 3],
+  ]) {
+    const bad = Buffer.from(b);
+    bad[pos] = v;
+    assert.throws(() => readVng(bad));
+  }
+  assert.throws(() => readVng(b.subarray(0, -1)));
+  assert.throws(() => readVng(Buffer.concat([b, Buffer.alloc(1)])));
+});
+test("reject corrupt CRC, missing metadata and invalid metadata with recomputed CRC", () => {
+  const b = readFileSync("examples/glass.pngvoxel");
+  const bad = Buffer.from(b);
+  bad[44] = 7;
+  assert.throws(() => readPngvoxel(bad), /CRC/);
+  assert.throws(() =>
+    readPngvoxel(Buffer.concat([b.subarray(0, 33), b.subarray(57)])),
+  );
+  for (const [offset, v] of [
+    [41, 2],
+    [42, 1],
+    [45, 3],
+    [46, 1],
+    [47, 2],
+    [52, 1],
+  ]) {
+    const bytes = Buffer.from(b);
+    bytes[offset] = v;
+    bytes.writeUInt32BE(crc32(bytes.subarray(37, 53)), 53);
+    assert.throws(() => readPngvoxel(bytes));
+  }
+});
+test("metadata prefix works on typed-array slices and checks both CRCs", () => {
+  const bytes = readFileSync("examples/torch.pngvoxel");
+  const packed = Buffer.concat([Buffer.alloc(9), bytes]);
+  const header = readPngvoxelHeader(packed.subarray(9, 66));
+  assert.deepEqual(header, {
+    w: 5,
+    h: 5,
+    d: 9,
+    origin: [2, 2, 0],
+    cols: 9,
+    bits: 4,
+  });
+  assert.deepEqual(readPngvoxelHeader(bytes), header);
+  assert.throws(() => readPngvoxelHeader(bytes.subarray(0, 56)));
+  assert.throws(() => readPngvoxel(bytes.subarray(0, 57)));
+  for (const offset of [16, 41]) {
+    const bad = Buffer.from(bytes);
+    bad[offset] ^= 1;
+    assert.throws(() => readPngvoxelHeader(bad), /CRC/);
+  }
+});
+function idat(payload) {
+  const bytes = Buffer.alloc(payload.length + 12);
+  bytes.writeUInt32BE(payload.length);
+  bytes.write("IDAT", 4);
+  bytes.set(payload, 8);
+  bytes.writeUInt32BE(crc32(bytes.subarray(4, -4)), bytes.length - 4);
+  return bytes;
+}
+// Replace the IDAT stream while retaining a real header, palette and IEND.
+function replaceImage(src, ...pieces) {
+  const start = src.indexOf("IDAT", 57) - 4;
+  assert(start > 57);
+  return Buffer.concat([
+    src.subarray(0, start),
+    ...pieces.map(idat),
+    src.subarray(-12),
+  ]);
+}
+test("all five PNG filters and multiple IDAT chunks decode the packed glass vector", () => {
+  const src = readFileSync("examples/glass.pngvoxel");
+  const expected = readPngvoxel(src);
+  // Each 4-pixel row occupies one byte, 0x25 then 0x85, before filtering.
+  for (const [filter, delta] of [0x85, 0x85, 0x60, 0x73, 0x60].entries()) {
+    const stream = deflateSync(Buffer.from([filter, 0x25, filter, delta]));
+    const image = replaceImage(
+      src,
+      stream.subarray(0, 1),
+      Buffer.alloc(0),
+      stream.subarray(1),
+    );
+    assert.deepEqual(readPngvoxel(image), expected);
+  }
+});
+test("invalid scanlines, palette references and excess data are rejected", () => {
+  const src = readFileSync("examples/glass.pngvoxel");
+  for (const rows of [
+    [5, 0, 0, 0],
+    [0, 0xff, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0, 0, 0],
+  ]) {
+    const image = replaceImage(src, deflateSync(Buffer.from(rows)));
+    assert.throws(() => readPngvoxel(image));
+  }
+  assert.throws(() =>
+    readPngvoxel(
+      replaceImage(src, deflateSync(Buffer.alloc(4)), Buffer.of(46)),
+    ),
+  );
+  assert.throws(() => readPngvoxel(Buffer.concat([src, Buffer.of(0)])));
+  const g = {
+    w: 1,
+    h: 1,
+    d: 3,
+    origin: [0, 0, 0],
+    palette: Uint8Array.of(0, 0, 0, 255),
+    indices: Uint8Array.of(0, 0, 0),
+  };
+  const blank = writePngvoxel(g, 2);
+  const bad = replaceImage(blank, deflateSync(Buffer.of(0, 0, 0, 0x40)));
+  assert.throws(() => readPngvoxel(bad), /unused tile/);
+});
