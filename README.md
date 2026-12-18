@@ -1,6 +1,6 @@
 # PNGvoxel
 
-**PNGvoxel uses indexed PNG to keep voxel models compact, easy to edit and easy to serve.** Draw the model as layers of pixel art, save them in one indexed PNG and serve that same file directly on the web.
+**PNGvoxel puts a voxel model in a single, compact image you can edit with familiar pixel art tools and serve directly on the web.** Each layer occupies one tile of an indexed PNG.
 
 ![Forty horizontal slices stacked into a mushroom cottage](assets/hero.png)
 
@@ -8,53 +8,50 @@
 
 [Draft v1 specification](SPEC.md) · [Example files](examples/) · [Reference codec](pngvoxel.mjs) · [VNG for delivery](https://github.com/BrazilianJoe/vng)
 
-## Why put voxels in a PNG?
+## How the sheet defines a model
 
-PNG is ubiquitous. Pixel art editors can open it, browsers can display it, and web servers can deliver it as an ordinary image. PNGvoxel borrows a trick from sprite stacking. Each horizontal slice of the model becomes a tile on a single sheet, so you can paint the roof of the cottage one layer at a time.
+One `voXL` chunk immediately after `IHDR` tells a reader how to stack the slices and where to place the model. Its 12-byte payload is enough to describe the layout without a separate manifest.
 
-Indexed PNG stores colors in a palette, so each voxel needs only a small palette index. PNG’s lossless compression shrinks repeated patterns like empty space and solid walls. The [cottage above](examples/cottage.pngvoxel) fits 73,960 cells into 3,980 bytes, including its palette and pivot.
+The [torch](examples/torch.pngvoxel) has this metadata, shown in hexadecimal.
 
-The missing information is where each slice starts and which voxel acts as the pivot. PNGvoxel stores that in a 12-byte private PNG chunk called `voXL`. A tool can read the first 57 bytes to plan the model before decompressing the image. A regular PNG decoder can still display the sheet.
-
-- **As small as one cell.** Width, height and depth each range from 1 to 64. A 5 × 5 × 9 torch occupies exactly 225 cells.
-- **One palette per brick.** Slot zero is air. Up to 255 additional slots carry color and opacity, including translucent glass.
-- **A built-in pivot.** Place a torch by its base or a sword by its grip. The origin can even lie in air.
-- **One portable file.** A manifest, companion asset and specific engine are all optional.
-
-## Try it
-
-Use Node.js 24. There are no packages to install. Run these commands from the repository root. The converter creates new files and refuses to overwrite existing ones.
-
-```sh
-node --test formats.test.mjs
-node convert.mjs examples/torch.pngvoxel torch.vng
-node convert.mjs torch.vng roundtrip.pngvoxel
+```text
+01       05 05 09    09        00      02 02 00    00 00 00
+version  W  H  D     columns   flags   origin XYZ  reserved
 ```
 
-The two PNG files may have different layouts and byte sizes. Converting to VNG and back preserves the model, pivot, ordered palette and exact index of every voxel.
+- **Shape** — Each slice is 5 × 5 pixels. Stack nine slices from the base upward. Each dimension can range independently from 1 to 64.
+- **Layout** — Nine columns put all nine slices in one row on a 45 × 5 sheet. Read left to right, then continue on the next row.
+- **Origin** — The center of voxel (2, 2, 0) anchors the torch at its base. Coordinates start at zero.
 
-### Inspect the header or edit a voxel
+## Read and write the metadata
 
-Save this as an `.mjs` file in the repository root and run it with Node.
+Run this example as an `.mjs` file in the repository root with Node.js 24. It reads the torch, moves the pivot up three cells and rearranges the same nine slices into a 3 × 3 grid of tiles.
 
 ```js
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { readPngvoxelHeader, readPngvoxel, writePngvoxel } from "./pngvoxel.mjs";
 
-const source = readFileSync("examples/torch.pngvoxel");
-const header = readPngvoxelHeader(source.subarray(0, 57));
-console.log(header); // 5 × 5 × 9, origin [2, 2, 0], 9 columns, 4 bits
+const bytes = readFileSync("examples/torch.pngvoxel");
+const header = readPngvoxelHeader(bytes.subarray(0, 57));
+console.log(header); // w: 5, h: 5, d: 9, cols: 9, origin: [2, 2, 0], bits: 4
 
-const model = readPngvoxel(source);
-const [x, y, z] = model.origin;
-model.indices[x + model.w * (y + model.h * z)] = 1;
-const edited = writePngvoxel(model, header.cols);
-writeFileSync("edited.pngvoxel", edited, { flag: "wx" });
+const model = readPngvoxel(bytes);
+const [x, y, z] = [2, 2, 4];
+const slot = model.indices[x + model.w * (y + model.h * z)];
+console.log(slot); // 4
+
+model.origin = [2, 2, 3];
+const edited = writePngvoxel(model, 3);
+console.log(readPngvoxelHeader(edited)); // cols: 3, origin: [2, 2, 3]
 ```
 
-The full reader validates the entire file. It returns `{ w, h, d, origin, palette, indices }`. The two byte arrays are `Uint8Array` values. Slot zero is implicit in this API, so the first four bytes of `palette` represent slot 1. The writer picks the smallest supported bit depth and defaults to `ceil(sqrt(d))` columns.
+The first **57 bytes** let you inspect the layout and origin without decoding pixels. Use `readPngvoxel` to validate the complete file and get the voxel indices. Slot 0 is air. For any other slot, its RGBA bytes start at `4 * (slot - 1)` in `model.palette`.
 
-## Example models
+On the original sheet, voxel (2, 2, 4) is at pixel (22, 2). With three columns it moves to pixel (7, 7). Its palette index stays 4. [See the coordinate formulas and validation rules](SPEC.md).
+
+**Editing tip.** Some editors and image optimizers strip `voXL` or reorder the palette. Keep the original, update the metadata when the layout changes and validate the exported file before serving it.
+
+## Examples
 
 | Source | Dimensions | Pivot | What to look for |
 | --- | --- | --- | --- |
@@ -62,20 +59,17 @@ The full reader validates the entire file. It returns `{ w, h, d, origin, palett
 | [Glass](examples/glass.pngvoxel) | 2 × 2 × 2 | (1, 0, 0) | Two identical RGB colors with different alpha |
 | [Mushroom cottage](examples/cottage.pngvoxel) | 43 × 43 × 40 | (21, 21, 0) | Five slices across and eight rows, from the garden base to the chimney |
 
-**Editing tip.** To preview a sheet in an image editor, open a copy with a `.png` extension. Keep the original. Some editors remove private chunks, reorder the palette or convert the image to truecolor. An authoring tool must preserve index identity and write updated metadata when the layout changes. Run `readPngvoxel` on the export to check the profile, and compare the resulting model with the expected edits.
+## Delivery
 
-## Serving assets on the web
+Serve the original file as `image/png`, or [convert to VNG for Brotli delivery](https://github.com/BrazilianJoe/vng/blob/main/DELIVERY.md). The converter preserves the voxel indices, ordered palette and pivot.
 
-You can serve a `.pngvoxel` directly as `image/png`. Skip image optimization that could rewrite the file. Sample the atlas with nearest filtering for crisp voxel edges. For a lossless conversion, use indexed samples from the file instead of canvas RGBA output, which can merge palette entries.
+```sh
+node --test formats.test.mjs
+node convert.mjs examples/torch.pngvoxel torch.vng
+node convert.mjs torch.vng roundtrip.pngvoxel
+```
 
-For runtime delivery, [VNG](https://github.com/BrazilianJoe/vng) places one index per cell in a contiguous array. **Brotli** is a lossless compression method that an HTTP server can apply to those bytes. When the server sends `Content-Encoding: br`, a supporting browser handles decompression before your loader reads the response. Check the response headers and actual transfer size for your assets. Small files may travel uncompressed. PNGvoxel already uses PNG's built-in zlib compression.
-
-Both formats describe the same data. Meshing, raycasting, lighting and blending are renderer decisions.
-
----
-
-[Read the byte layout and worked example](SPEC.md) · [Check the tests](formats.test.mjs) · [Project instructions for coding agents](AGENTS.md)
-
+[Draft specification](SPEC.md) · [Tests](formats.test.mjs) · [Agent instructions](AGENTS.md)
 
 ## License
 
