@@ -1,6 +1,6 @@
 # PNGvoxel
 
-**Draw a voxel model as a sheet of pixel art.** One indexed PNG carries the slices, the RGBA palette and the pivot that tells a game where to place the model.
+**PNGvoxel uses indexed PNG to keep voxel models compact, easy to edit and easy to serve.** Draw the model as layers of pixel art, save them in one indexed PNG and serve that same file directly on the web.
 
 ![Forty horizontal slices stacked into a mushroom cottage](assets/hero.png)
 
@@ -10,7 +10,9 @@
 
 ## Why put voxels in a PNG?
 
-In sprite stacking, a small pile of flat images becomes a three-dimensional object. Each image is a horizontal cut through the object. Put those slices on one sheet and you can inspect, draw and share the entire model as pixel art.
+PNG is ubiquitous. Pixel art editors can open it, browsers can display it, and web servers can deliver it as an ordinary image. PNGvoxel borrows a trick from sprite stacking. Each horizontal slice of the model becomes a tile on a single sheet, so you can paint the roof of the cottage one layer at a time.
+
+Indexed PNG stores colors in a palette, so each voxel needs only a small palette index. PNG’s lossless compression shrinks repeated patterns like empty space and solid walls. The [cottage above](examples/cottage.pngvoxel) fits 73,960 cells into 3,980 bytes, including its palette and pivot.
 
 The missing information is where each slice starts and which voxel acts as the pivot. PNGvoxel stores that in a 12-byte private PNG chunk called `voXL`. A tool can read the first 57 bytes to plan the model before decompressing the image. A regular PNG decoder can still display the sheet.
 
