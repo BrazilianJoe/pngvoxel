@@ -14,6 +14,24 @@ Use `.pngvoxel` by default. Choose **`.voxel.png`** when an editor, file picker 
 
 The suffix helps tools recognize the image. Some editors and image optimizers still strip `voXL` or reorder the palette, so keep the original and validate the file after saving.
 
+## Export metadata and strip a copy
+
+Before editing in a tool that discards `voXL`, save the metadata alongside a plain PNG. Run either command independently or both together from the repository root with Node.js 24.
+
+```sh
+node convert.mjs export examples/torch.voxel.png
+node convert.mjs strip examples/torch.voxel.png
+```
+
+| Command | Output beside the source | What it does |
+| --- | --- | --- |
+| `export` | [torch.metadata](examples/paired/torch.metadata) | Reads and checks the first 57 bytes, then writes the 12-byte payload as plain UTF-8 JSON. |
+| `strip` | [torch.png](examples/paired/torch.png) | Validates the whole file and removes only the 24-byte `voXL` chunk. The palette and compressed pixels stay byte-for-byte identical. |
+
+Both commands replace the entire `.voxel.png` or `.pngvoxel` suffix. They leave the original untouched and refuse to overwrite an existing output. The links above show a [sample pair](examples/paired/) in a separate folder.
+
+Keep the two files together and match them by name. A tool can read `torch.metadata` with `JSON.parse` and use [the slice formulas](SPEC.md#3-map-pixels-to-voxels) to interpret `torch.png`. Check the layout again if you move or resize tiles. The standalone PNGvoxel reader still requires embedded `voXL`.
+
 ## How the sheet defines a model
 
 One `voXL` chunk immediately after `IHDR` tells a reader how to stack the slices and where to place the model. Its 12-byte payload is enough to describe the layout without a separate manifest.

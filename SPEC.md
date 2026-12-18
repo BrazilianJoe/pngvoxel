@@ -45,6 +45,14 @@ A writer MUST keep the metadata consistent with the sheet after an edit. Changin
 2. Check every field against the table. Require Ox < W, Oy < H and Oz < D. Reject missing metadata, unsupported versions and nonzero flags or reserved bytes.
 3. Check the image dimensions against the formulas below. At this point the reader knows the layout, pivot and bit depth. The rest of the file still requires validation before use.
 
+### Optional text export
+
+A tool can keep a plain sheet and its metadata together using the same base name. For example, either `torch.pngvoxel` or `torch.voxel.png` yields [torch.metadata](examples/paired/torch.metadata) with `export` and [torch.png](examples/paired/torch.png) with `strip`. This convention leaves the embedded v1 format unchanged.
+
+The UTF-8 JSON object represents the complete `voXL` payload. To recover the byte order, take `version`, `width`, `height`, `depth`, `columns`, `flags`, the three `origin` values in XYZ order and the three `reserved` values. All values follow section 1. PNG framing, palette and pixel data stay out of the text file.
+
+The reference API exposes `readPngvoxelMetadata(bytes)` for the JSON-compatible object and `stripPngvoxelMetadata(bytes)` for a separate PNG buffer. The latter copies bytes 0–32 followed by bytes 57 onward after full validation.
+
 ## 3. Map pixels to voxels
 
 X increases rightward, Y downward and Z upward. Each tile holds one XY plane of exactly W × H pixels. There is no gap, border or rotation. Store the lowest slice at the upper left, followed by increasing Z from left to right, then top to bottom.

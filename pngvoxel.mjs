@@ -75,6 +75,28 @@ export function readPngvoxelHeader(input) {
     throw Error("Wrong atlas size");
   return { w, h, d, origin, cols, bits: ih[8] };
 }
+
+// Return only the voXL fields. Like readPngvoxelHeader, this needs 57 bytes.
+export function readPngvoxelMetadata(input) {
+  const { w, h, d, cols, origin } = readPngvoxelHeader(input);
+  return {
+    version: input[41],
+    width: w,
+    height: h,
+    depth: d,
+    columns: cols,
+    flags: input[46],
+    origin,
+    reserved: Array.from(input.subarray(50, 53)),
+  };
+}
+
+// PNGvoxel v1 fixes voXL immediately after IHDR, at offsets 33 through 56.
+export function stripPngvoxelMetadata(input) {
+  readPngvoxel(input);
+  return Buffer.concat([input.subarray(0, 33), input.subarray(57)]);
+}
+
 function layout({ w, h, d }, cols, bits) {
   if (!Number.isInteger(cols) || cols < 1 || cols > d)
     throw Error("Invalid columns");

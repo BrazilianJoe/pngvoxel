@@ -8,6 +8,8 @@ import { crc32, deflateSync } from "node:zlib";
 import { readVng, writeVng } from "./vng.mjs";
 import {
   readPngvoxelHeader,
+  readPngvoxelMetadata,
+  stripPngvoxelMetadata,
   readPngvoxel,
   writePngvoxel,
 } from "./pngvoxel.mjs";
@@ -62,6 +64,58 @@ test("CLI accepts both suffixes, validates metadata and refuses overwrites", (t)
   const torch = readFileSync("examples/torch.voxel.png");
   writeFileSync(fake, Buffer.concat([torch.subarray(0, 33), torch.subarray(57)]));
   assert.match(convert(fake, fake + ".vng").stderr, /Expected voXL/);
+});
+
+test("metadata export maps every voXL field, including from a 57-byte view", () => {
+  for (const name of ["torch", "glass", "cottage"]) {
+    const bytes = readFileSync("examples/" + name + ".pngvoxel");
+    const view = Buffer.concat([Buffer.of(99), bytes]).subarray(1, 58);
+    const m = readPngvoxelMetadata(view);
+    const payload = Buffer.from([
+      m.version, m.width, m.height, m.depth, m.columns, m.flags,
+      ...m.origin, ...m.reserved,
+    ]);
+    assert.deepEqual(payload, bytes.subarray(41, 53));
+    const plain = stripPngvoxelMetadata(bytes);
+    assert.deepEqual(plain, Buffer.concat([bytes.subarray(0, 33), bytes.subarray(57)]));
+    assert.throws(() => readPngvoxelMetadata(plain), /Expected voXL/);
+    assert.throws(() => stripPngvoxelMetadata(view));
+  }
+});
+
+test("export and strip make a matching pair without overwriting files", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "pngvoxel-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const run = (cmd, path) =>
+    spawnSync(process.execPath, ["convert.mjs", cmd, path], { encoding: "utf8" });
+  const source = readFileSync("examples/torch.pngvoxel");
+  for (const [name, suffix] of [["torch.01", ".pngvoxel"], ["red torch", ".voxel.png"]]) {
+    const base = join(dir, name);
+    const path = base + suffix;
+    writeFileSync(path, source);
+    for (const [cmd, ext] of [["export", ".metadata"], ["strip", ".png"]]) {
+      const result = run(cmd, path);
+      assert.equal(result.status, 0, result.stderr);
+      const output = base + ext;
+      assert.deepEqual(readFileSync(output), readFileSync("examples/paired/torch" + ext));
+      writeFileSync(output, "keep me");
+      const retry = run(cmd, path);
+      assert.notEqual(retry.status, 0);
+      assert.match(retry.stderr, /EEXIST/);
+      assert.equal(readFileSync(output, "utf8"), "keep me");
+    }
+    assert.deepEqual(readFileSync(path), source);
+  }
+  const invalid = join(dir, "broken.voxel.png");
+  const corrupt = Buffer.from(source);
+  corrupt[53] ^= 1;
+  writeFileSync(invalid, corrupt);
+  for (const cmd of ["export", "strip"]) {
+    const result = run(cmd, invalid);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Bad CRC/);
+  }
+  assert.deepEqual(readdirSync(dir).filter(n => n.startsWith("broken")), ["broken.voxel.png"]);
 });
 
 test("published glass bytes, origin and equal RGB with distinct alpha", () => {
