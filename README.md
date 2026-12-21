@@ -14,6 +14,14 @@ I’m making tiny browser games, and I wanted a simple way to send voxel models 
 
 So I tried laying out the layers of a model like frames on a sprite sheet. The castle above is 54 slices tall, and the whole thing fits in a 5 KB PNG. I can open it in Aseprite, fix a crooked battlement a pixel at a time, and send the same file to the game.
 
+## But you are breaking the PNG format!
+
+**No, I’m not. Here’s why.**
+
+The [PNG specification](https://www.w3.org/TR/png-3/) explicitly allows applications to add their own optional blocks of data (see §12.10.1). PNGvoxel adds one such *private ancillary chunk* called `voXL`. Its 12 bytes of metadata tell the game how big each slice is, how the slices fit together and where the model’s pivot is.
+
+Try [opening the castle in your browser](assets/castle.png). Your browser can ignore `voXL` and show you a perfectly ordinary sprite sheet. The game reads those same pixels, uses `voXL` to stack the slices, and gets a castle.
+
 ## Get the tools
 
 - **[Download the standalone CLI](https://github.com/BrazilianJoe/pngvoxel/releases/tag/v0.1.0)** for Windows, Linux or macOS on x64 and ARM64. [Export, strip or convert a model](cmd/pngvoxel/README.md) without installing a runtime.
