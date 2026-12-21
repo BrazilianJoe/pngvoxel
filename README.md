@@ -8,6 +8,12 @@
 
 [Draft v1 specification](SPEC.md) · [Example files](examples/) · [Reference codec](pngvoxel.mjs) · [VNG for delivery](https://github.com/BrazilianJoe/vng)
 
+## But, why?
+
+I’m making tiny browser games, and I wanted a simple way to send voxel models to the browser without making players wait for a big download. I also wanted to draw them in the same tools I use for pixel art.
+
+So I tried laying out the layers of a model like frames on a sprite sheet. The castle above is 54 slices tall, and the whole thing fits in a 5 KB PNG. I can open it in Aseprite, fix a crooked battlement a pixel at a time, and send the same file to the game.
+
 ## Get the tools
 
 - **[Download the standalone CLI](https://github.com/BrazilianJoe/pngvoxel/releases/tag/v0.1.0)** for Windows, Linux or macOS on x64 and ARM64. [Export, strip or convert a model](cmd/pngvoxel/README.md) without installing a runtime.
