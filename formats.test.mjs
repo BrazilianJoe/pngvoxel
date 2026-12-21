@@ -22,9 +22,11 @@ function roundTrip(grid, cols) {
   assert.deepEqual(writeVng(readPngvoxel(png)), bytes);
   return png;
 }
+const examples = ["castle", "cottage", "glass", "skeleton", "soldier", "torch", "tower"];
+
 test("all example pairs, including the partial alpha vector", () => {
   const names = readdirSync("examples").filter((n) => n.endsWith(".vng"));
-  assert.equal(names.length, 3);
+  assert.deepEqual(names.sort(), examples.map((name) => name + ".vng"));
   for (const name of names) {
     const bytes = readFileSync("examples/" + name);
     const png = readFileSync("examples/" + name.replace(".vng", ".pngvoxel"));
@@ -67,7 +69,7 @@ test("CLI accepts both suffixes, validates metadata and refuses overwrites", (t)
 });
 
 test("metadata export maps every voXL field, including from a 57-byte view", () => {
-  for (const name of ["torch", "glass", "cottage"]) {
+  for (const name of examples) {
     const bytes = readFileSync("examples/" + name + ".pngvoxel");
     const view = Buffer.concat([Buffer.of(99), bytes]).subarray(1, 58);
     const m = readPngvoxelMetadata(view);

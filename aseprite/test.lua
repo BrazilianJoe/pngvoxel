@@ -13,7 +13,15 @@ local function read(path)
   return data
 end
 
-for _, item in ipairs{{"torch",5,5,9,2,2,0},{"glass",2,2,2,1,0,0},{"cottage",43,43,40,21,21,0}} do
+for _, item in ipairs{
+  {"torch",5,5,9,2,2,0},
+  {"glass",2,2,2,1,0,0},
+  {"cottage",43,43,40,21,21,0},
+  {"castle",52,61,54,26,26,0},
+  {"tower",28,38,64,15,15,0},
+  {"soldier",49,38,63,22,23,0},
+  {"skeleton",62,40,63,33,25,0}
+} do
   local name,w,h,depth,x,y,z = table.unpack(item)
   local path = app.fs.joinPath(out, name..".voxel.png")
   assert(not app.fs.isFile(path))

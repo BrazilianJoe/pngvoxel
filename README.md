@@ -2,9 +2,9 @@
 
 **PNGvoxel puts a voxel model in a single, compact image you can edit with familiar pixel art tools and serve directly on the web.** Each layer occupies one tile of an indexed PNG.
 
-![Forty horizontal slices stacked into a mushroom cottage](assets/hero.png)
+![54 horizontal slices stacked into a castle](assets/hero.png)
 
-[Open the original PNG sheet](assets/cottage.png) · [Download the cottage](examples/cottage.pngvoxel) · [Compare the VNG bytes](examples/cottage.vng)
+[Open the original PNG sheet](assets/castle.png) · [Download the castle](examples/castle.pngvoxel) · [Compare the VNG bytes](examples/castle.vng)
 
 [Draft v1 specification](SPEC.md) · [Example files](examples/) · [Reference codec](pngvoxel.mjs) · [VNG for delivery](https://github.com/BrazilianJoe/vng)
 
@@ -89,11 +89,16 @@ On the original sheet, voxel (2, 2, 4) is at pixel (22, 2). With three columns i
 
 ## Examples
 
+![Castle, tower, soldier and skeleton rendered from the voxel files](assets/medieval.png)
+
 | Source | Dimensions | Pivot | What to look for |
 | --- | --- | --- | --- |
 | [Torch](examples/torch.pngvoxel) | 5 × 5 × 9 | (2, 2, 0) | Nine slices laid out in one row |
 | [Glass](examples/glass.pngvoxel) | 2 × 2 × 2 | (1, 0, 0) | Two identical RGB colors with different alpha |
-| [Mushroom cottage](examples/cottage.pngvoxel) | 43 × 43 × 40 | (21, 21, 0) | Five slices across and eight rows, from the garden base to the chimney |
+| Castle ([PNGvoxel](examples/castle.pngvoxel) · [VNG](examples/castle.vng)) | 52 × 61 × 54 | (26, 26, 0) | Six columns of slices from drawbridge to pennant |
+| Tower ([PNGvoxel](examples/tower.pngvoxel) · [VNG](examples/tower.vng)) | 28 × 38 × 64 | (15, 15, 0) | Stone stairs and a timber gallery under a teal spire |
+| Soldier ([PNGvoxel](examples/soldier.pngvoxel) · [VNG](examples/soldier.vng)) | 49 × 38 × 63 | (22, 23, 0) | Plumed helmet, sword and kite shield |
+| Skeleton ([PNGvoxel](examples/skeleton.pngvoxel) · [VNG](examples/skeleton.vng)) | 62 × 40 × 63 | (33, 25, 0) | Cleaver and a ragged teal cape |
 
 ## Delivery
 
