@@ -2,9 +2,11 @@
 
 **PNGvoxel puts a voxel model in a single, compact image you can edit with familiar pixel art tools and serve directly on the web.** Each layer occupies one tile of an indexed PNG.
 
-![54 horizontal slices stacked into a castle](assets/hero.png)
+![A highlight moves across the PNG sheet as 54 slices stack from the drawbridge to the flagpole. The finished castle rotates beside them.](assets/castle-stack.gif)
 
-[Open the original PNG sheet](assets/castle.png) · [Download the castle](examples/castle.pngvoxel) · [Compare the VNG bytes](examples/castle.vng)
+Follow the highlighted tile from left to right, one row at a time. Each tile adds one layer to the castle. The entire model fits in a **5,207-byte PNG**.
+
+[View a still](assets/hero.png) · [Open the original PNG sheet](assets/castle.png) · [Download the castle](examples/castle.pngvoxel) · [Compare the VNG bytes](examples/castle.vng)
 
 [Draft v1 specification](SPEC.md) · [Example files](examples/) · [Reference codec](pngvoxel.mjs) · [VNG for delivery](https://github.com/BrazilianJoe/vng)
 
@@ -12,7 +14,7 @@
 
 I’m making tiny browser games, and I wanted a simple way to send voxel models to the browser without making players wait for a big download. I also wanted to draw them in the same tools I use for pixel art.
 
-So I tried laying out the layers of a model like frames on a sprite sheet. The castle above is 54 slices tall, and the whole thing fits in a 5 KB PNG. I can open it in Aseprite, fix a crooked battlement a pixel at a time, and send the same file to the game.
+I’d been playing with [sprite stacking](https://www.spritecook.ai/blog/sprite-stacking-pixel-art) ever since I saw a demo of a little blue car. On an animation sheet, the next frame takes you forward in time. On this sheet, it takes you one layer higher. I can open the castle in Aseprite, fix a crooked battlement a pixel at a time, and send the same file to the game.
 
 ## But you are breaking the PNG format!
 
