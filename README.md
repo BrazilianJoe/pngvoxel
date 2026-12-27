@@ -103,6 +103,26 @@ The first **57 bytes** let you inspect the layout and origin without decoding pi
 
 On the original sheet, voxel (2, 2, 4) is at pixel (22, 2). With three columns it moves to pixel (7, 7). Its palette index stays 4. [See the coordinate formulas and validation rules](SPEC.md).
 
+## Draw a model from six views
+
+The [PNGvoxel authoring skill](skills/pngvoxel-authoring/SKILL.md) starts with six pixel drawings. Try the [lantern plan](skills/pngvoxel-authoring/assets/lantern.json). Its brass frame surrounds a hollow glass chamber and a four-cell flame.
+
+| Six drawings | Four views of the decoded model |
+| --- | --- |
+| ![Front, right, back, left, top and underside](assets/lantern-views.png) | ![Lantern from four corners](assets/lantern-angles.png) |
+
+From this checkout with Node.js 24, run each command with a fresh output path.
+
+```sh
+node skills/pngvoxel-authoring/scripts/author.mjs views skills/pngvoxel-authoring/assets/lantern.json six.png
+node skills/pngvoxel-authoring/scripts/author.mjs build skills/pngvoxel-authoring/assets/lantern.json lamp
+node skills/pngvoxel-authoring/scripts/author.mjs check skills/pngvoxel-authoring/assets/lantern.json lamp/model.pngvoxel
+```
+
+Open `six.png` first. The top row shows front, right and back. The lower row shows left, top and bottom. The build writes indexed layers, the model, reference and decoded views, oblique previews and a report. Try the arch and robot plans in the same folder. Run `node --test formats.test.mjs authoring.test.mjs` to check the examples and codec.
+
+To use the skill outside this repository, copy `skills/pngvoxel-authoring` into your Codex skills directory and set `PNGVOXEL_ROOT` to the full path of the trusted checkout containing `pngvoxel.mjs` and `vng.mjs`.
+
 ## Examples
 
 ![Castle, tower, soldier and skeleton rendered from the voxel files](assets/medieval.png)
