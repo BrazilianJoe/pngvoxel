@@ -119,9 +119,21 @@ node skills/pngvoxel-authoring/scripts/author.mjs build skills/pngvoxel-authorin
 node skills/pngvoxel-authoring/scripts/author.mjs check skills/pngvoxel-authoring/assets/lantern.json lamp/model.pngvoxel
 ```
 
-Open `six.png` first. The top row shows front, right and back. The lower row shows left, top and bottom. The build writes indexed layers, the model, reference and decoded views, oblique previews and a report. Try the arch and robot plans in the same folder. Run `node --test formats.test.mjs authoring.test.mjs` to check the examples and codec.
+Open `six.png` first. The top row shows front, right and back. The lower row shows left, top and bottom. The build writes indexed layers, the model, reference and decoded views, oblique previews and a report. Try the arch and robot plans in the same folder. Run `node --test formats.test.mjs authoring.test.mjs extraction.test.mjs` to check the examples and codec.
 
 To use the skill outside this repository, copy `skills/pngvoxel-authoring` into your Codex skills directory and set `PNGVOXEL_ROOT` to the full path of the trusted checkout containing `pngvoxel.mjs` and `vng.mjs`.
+
+### Already have a rendered PNG?
+
+Use a transparent or flat-background sheet with six equal panels and a shared pixel scale. The [extraction guide](skills/pngvoxel-authoring/references/extraction.md) covers camera order, other layouts, shaded art and padding. Try the castle from a plain indexed reference sheet.
+
+```sh
+node skills/pngvoxel-authoring/scripts/author.mjs sheet examples/castle.pngvoxel castle.png
+node skills/pngvoxel-authoring/scripts/author.mjs extract castle.png castle.json --origin 26,26,0
+node skills/pngvoxel-authoring/scripts/author.mjs build castle.json rebuilt
+```
+
+The extractor carves conflicting surface colors out of the silhouette hull and checks all six views. Even an exact visual match can leave extra material inside. Use the editable plan to refine hidden areas. Keep your source model for lossless conversion.
 
 ## Examples
 

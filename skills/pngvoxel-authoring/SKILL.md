@@ -1,6 +1,6 @@
 ---
 name: pngvoxel-authoring
-description: Design original voxel props, architecture and characters from six orthographic pixel-art views. Carve and refine bottom-up indexed layers, export PNGvoxel or .voxel.png with voXL metadata, and verify the finished asset against the drawings. Use for sprite-stack authoring and six-view reconstruction.
+description: Extract six rendered orthographic views from PNG reference sheets or design original voxel props, architecture and characters from pixel art. Carve and refine bottom-up indexed layers, export PNGvoxel or .voxel.png with voXL metadata, and verify the finished asset against the drawings. Use for sprite-stack authoring and six-view reconstruction.
 ---
 
 # Author a PNGvoxel model
@@ -13,10 +13,12 @@ Use Node.js 24 and the PNGvoxel reference checkout. Commands below run from its 
 
 Choose the intended in-game scale, a recognizable silhouette and two or three landmarks. Use a single palette, pose, ground plane and pixel grid. Pick a pivot such as a wheel axle, hinge or the space between the feet. For a sequence keep the same canvas, palette order and pivot across poses.
 
-Make a fresh plan using [lantern](assets/lantern.json) for fully painted faces, [arch](assets/arch.json) for negative space or [robot](assets/robot.json) for asymmetric details. Draw the requested subject anew. For supplied art, map the contours and landmarks to indexed rows, keeping the original intact. The helper consumes JSON pixel drawings. It does not infer missing surfaces from a photograph. State any invented details.
+For a rendered PNG sheet, [extract an editable plan](references/extraction.md) first. Preserve an existing PNGvoxel directly when exact interior data matters. The six views cannot encode hidden cells.
+
+For new art, make a fresh plan using [lantern](assets/lantern.json) for fully painted faces, [arch](assets/arch.json) for negative space or [robot](assets/robot.json) for asymmetric details. Draw the requested subject anew. For supplied art, map the contours and landmarks to indexed rows, keeping the original intact. Use JSON pixel drawings for individual views or missing sides. State any invented details.
 
 * Set `w,h,d` to X width, Y footprint depth and Z height, each 1–64. Set `origin` to an in-bounds [x,y,z]. Optional `columns` sets the sheet width in tiles, 1 through d.
-* List 1–255 eight-digit straight RGBA hex strings in `colors`, starting at slot 1. Alpha must be nonzero. Air is implicit. Pick a solid `fill` index for unseen material, default 1.
+* List 1–255 eight-digit straight RGBA hex strings in `colors`, starting at slot 1. Alpha must be nonzero. Air is implicit. Pick a solid `fill` index for unseen material, default 1. Extracted sheets use `nearest` to propagate surface materials through connected solids.
 * In `views`, draw rows from the top of each image. Use `.` for air, `1…9`, `A…Z`, `a…z` for slots 1–61, or arrays of integers 0–255. A `?` requires solid geometry but leaves the material open. Reserve it for genuinely unspecified colors. No automatic trimming or antialiasing.
 
 | Sheet order | Size | Image right | Image down | Nearest plane |
