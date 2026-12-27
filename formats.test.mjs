@@ -22,7 +22,10 @@ function roundTrip(grid, cols) {
   assert.deepEqual(writeVng(readPngvoxel(png)), bytes);
   return png;
 }
-const examples = ["castle", "cottage", "glass", "skeleton", "soldier", "torch", "tower"];
+const examples = [
+  "castle", "cottage", "fairy-cottage", "fairy-moon", "fairy-poppy", "glass",
+  "pixie-moon", "pixie-poppy", "skeleton", "soldier", "torch", "tower", "warrior", "wizard",
+];
 
 test("all example pairs, including the partial alpha vector", () => {
   const names = readdirSync("examples").filter((n) => n.endsWith(".vng"));
