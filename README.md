@@ -146,7 +146,27 @@ The extractor carves conflicting surface colors out of the silhouette hull and c
 | Castle ([PNGvoxel](examples/castle.pngvoxel) · [VNG](examples/castle.vng)) | 52 × 61 × 54 | (26, 26, 0) | Six columns of slices from drawbridge to pennant |
 | Tower ([PNGvoxel](examples/tower.pngvoxel) · [VNG](examples/tower.vng)) | 28 × 38 × 64 | (15, 15, 0) | Stone stairs and a timber gallery under a teal spire |
 | Soldier ([PNGvoxel](examples/soldier.pngvoxel) · [VNG](examples/soldier.vng)) | 49 × 38 × 63 | (22, 23, 0) | Plumed helmet, sword and kite shield |
-| Skeleton ([PNGvoxel](examples/skeleton.pngvoxel) · [VNG](examples/skeleton.vng)) | 62 × 40 × 63 | (33, 25, 0) | Cleaver and a ragged teal cape |
+
+### Mooncap characters
+
+These examples explore how much character fits into 6 to 14 layers. The authoring skill supports any pixel art style within the format limits.
+
+![The Hollow King, Sunwarden and Starweaver rendered from the example files](assets/mooncap-guard.png)
+
+![Poppy and Luna beside the mushroom cottage](assets/mooncap-cottage.png)
+
+| Model | Dimensions | Pivot | Details |
+| --- | --- | --- | --- |
+| The Hollow King ([PNGvoxel](examples/skeleton.pngvoxel) · [VNG](examples/skeleton.vng)) | 13 × 6 × 14 | (8, 3, 0) | Crown, axe and amethyst cloak |
+| Sunwarden ([PNGvoxel](examples/warrior.pngvoxel) · [VNG](examples/warrior.vng)) | 15 × 8 × 14 | (8, 4, 0) | Winged helm and sun shield |
+| Starweaver ([PNGvoxel](examples/wizard.pngvoxel) · [VNG](examples/wizard.vng)) | 15 × 5 × 14 | (6, 2, 0) | Crystal staff, curled hat and floating spell |
+| Poppy ([PNGvoxel](examples/fairy-poppy.pngvoxel) · [VNG](examples/fairy-poppy.vng)) | 13 × 5 × 10 | (6, 2, 0) | Sprouting mushroom cap and spring-green wings |
+| Luna ([PNGvoxel](examples/fairy-moon.pngvoxel) · [VNG](examples/fairy-moon.vng)) | 13 × 5 × 10 | (6, 2, 0) | Indigo nightcap and ice-blue wings |
+| Poppy, miniature ([PNGvoxel](examples/pixie-poppy.pngvoxel) · [VNG](examples/pixie-poppy.vng)) | 9 × 3 × 6 | (4, 1, 0) | Cottage scale |
+| Luna, miniature ([PNGvoxel](examples/pixie-moon.pngvoxel) · [VNG](examples/pixie-moon.vng)) | 9 × 3 × 6 | (4, 1, 0) | Cottage scale |
+| Mooncap Cottage ([PNGvoxel](examples/fairy-cottage.pngvoxel) · [VNG](examples/fairy-cottage.vng)) | 59 × 41 × 40 | (29, 20, 0) | Both miniature fairies and the original cottage in one brick |
+
+![Poppy and Luna at ten layers each](assets/mooncap-fairies.png)
 
 ## Delivery
 

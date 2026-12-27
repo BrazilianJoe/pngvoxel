@@ -37,6 +37,6 @@ mkdir export-test
 aseprite --batch --script-param out=export-test --script aseprite/test.lua
 ```
 
-The batch test compares preview grid bytes with the reference VNG files and checks rotation, origin markers, the source bytes and overwrite protection for the torch, glass, cottage, castle, tower, soldier and skeleton. For an independent check, convert a result to VNG and compare it with the corresponding `.vng` fixture.
+The batch test compares preview grid bytes with the reference VNG files and checks rotation, origin markers, the source bytes and overwrite protection for all example pairs, including the Mooncap characters and both fairy scales. For an independent check, convert a result to VNG and compare it with the corresponding `.vng` fixture.
 
 To package the extension, put `package.json`, `pngvoxel.lua`, this README and the repository LICENSE at the root of a ZIP archive. Use the `.aseprite-extension` suffix.
