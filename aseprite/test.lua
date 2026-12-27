@@ -23,11 +23,11 @@ for _, item in ipairs{
   {"skeleton",53,32,58,34,18,0},
   {"warrior",54,42,62,27,26,0},
   {"wizard",45,34,63,24,19,0},
-  {"fairy-poppy",37,16,35,18,8,0},
-  {"fairy-moon",45,17,35,22,9,0},
+  {"fairy-poppy",41,22,44,20,10,0},
+  {"fairy-moon",51,21,48,25,10,0},
   {"pixie-poppy",15,9,15,7,3,0},
-  {"pixie-moon",15,8,15,7,3,0},
-  {"fairy-cottage",61,42,40,30,20,0}
+  {"pixie-moon",15,7,15,7,3,0},
+  {"fairy-cottage",61,41,40,30,20,0}
 } do
   local name,w,h,depth,x,y,z = table.unpack(item)
   local path = app.fs.joinPath(out, name..".voxel.png")
