@@ -13,7 +13,7 @@ Compare the recovered views against the input before refining the model. Preserv
 
 ## Rendering contract
 
-Use one orthographic view per equal-size panel, at one integer zoom. Arrange front, right, back above left, top, bottom. Follow the [camera directions](../SKILL.md). Separate objects from their background with alpha or one unused flat color. Use flat albedo without applied lighting, text, perspective, contact shadows, outlines or antialiasing. A nonzero alpha counts as a hit even for glass. Render the nearest material on each ray without blending through layers.
+Use one orthographic view per equal-size panel, at one integer zoom. Arrange front, right, back above left, top, bottom. Follow the [camera directions](../SKILL.md). Separate objects from their background with alpha or one unused flat color. Export the exact surface colors, including intentional pixel art shading and painted outlines. Remove camera effects, labels, cast shadows and screen-space outlines from the extraction sheet. They can create false voxels or conflicting colors. Use orthographic projection without antialiasing. A nonzero alpha counts as a hit even for glass. Render the nearest material on each ray without blending through layers.
 
 The reader accepts non-interlaced PNGs up to 8 bits per channel, including indexed, grayscale, RGB and RGBA. The limits are 32 MiB of input, 8192 per side, 16 megapixels (16,777,216 pixels) and 255 solid colors. Indexed input preserves non-air palette entries in order, including unused and duplicate slots. Transparent slots and keyed colors collapse to air. True-color input builds a shared palette from exact straight RGBA samples.
 

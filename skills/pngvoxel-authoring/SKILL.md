@@ -5,13 +5,15 @@ description: Extract six rendered orthographic views from PNG reference sheets o
 
 # Author a PNGvoxel model
 
+Pixel art is the only style requirement. Follow the brief and supplied references for proportions, palette, shading, outlines and level of detail. When these are open, choose what suits the subject and its intended display size. Treat example plans as demonstrations of the workflow. Leave their visual style and layer counts optional.
+
 Use the six drawings as an independent design contract. Keep them separate from the generated volume so the model can actually fail the comparison.
 
 Use Node.js 24 and the PNGvoxel reference checkout. Commands below run from its root. For a separately installed skill set `PNGVOXEL_ROOT` to that trusted checkout and substitute the installed script path. See [the v1 spec](https://github.com/BrazilianJoe/pngvoxel/blob/main/SPEC.md) for the file format. The JSON plan is a working document for this skill.
 
 ## 1. Draw and render the six views first
 
-Choose the intended in-game scale, a recognizable silhouette and two or three landmarks. Use a single palette, pose, ground plane and pixel grid. Pick a pivot such as a wheel axle, hinge or the space between the feet. For a sequence keep the same canvas, palette order and pivot across poses.
+Choose the intended display scale and identify any landmarks that help align the silhouette across views. Use a single palette, pose, ground plane and pixel grid. Pick a pivot such as a wheel axle, hinge or the space between the feet. For a sequence keep the same canvas, palette order and pivot across poses.
 
 For a rendered PNG sheet, [extract an editable plan](references/extraction.md) first. Preserve an existing PNGvoxel directly when exact interior data matters. The six views cannot encode hidden cells.
 
@@ -34,7 +36,7 @@ For new art, make a fresh plan using [lantern](assets/lantern.json) for fully pa
 node skills/pngvoxel-authoring/scripts/author.mjs views plan.json six.png
 ```
 
-Inspect the 3 × 2 sheet before building. Gray marks unspecified paint. Check opposite silhouettes after mirroring horizontally for upright pairs and vertically for top/bottom. Paint can differ across opposing faces. Check that an off-center landmark changes sides correctly. Align the same lintel, shoulder or wheel height across all four upright views. Keep shadows, perspective and decorative outlines out of the geometry.
+Inspect the 3 × 2 sheet before building. Gray marks unspecified paint. Check opposite silhouettes after mirroring horizontally for upright pairs and vertically for top/bottom. Paint can differ across opposing faces. Check that an off-center landmark changes sides correctly. Align the same lintel, shoulder or wheel height across all four upright views. Separate view-dependent effects from the orthographic masks. Keep painted shading and outlines when they belong to the surface.
 
 ## 2. Carve and refine the layers
 
@@ -44,7 +46,7 @@ node skills/pngvoxel-authoring/scripts/author.mjs build plan.json draft
 
 Use a fresh output directory for each iteration. The helper intersects all six masks. This creates the largest volume consistent with the silhouettes. It preserves visible gaps but can bridge two legs in depth, bury an opening or fill a lamp with solid glass.
 
-Inspect `draft/layers.json` as [z][y][x] starting on the ground. Identify cross-sections at changes in shape. For a building follow an opening all the way through. For a character check limb attachments and gaps. For a vehicle check both axles and wheel clearance. Keep a stable footprint across slices, including completely empty slices. Do not outline each layer.
+Inspect `draft/layers.json` as [z][y][x] starting on the ground. Identify cross-sections at changes in shape. For a building follow an opening all the way through. For a character check limb attachments and gaps. For a vehicle check both axles and wheel clearance. Keep a stable footprint across slices, including completely empty slices. Adding an outline to every slice can introduce unintended bands on the assembled model.
 
 Refine with optional `edits` in the plan. Each inclusive box is [x0,y0,z0,x1,y1,z1,slot]. Later boxes win. Zero removes material. The lantern clears [2,2,3,6,4,6,0] and then adds a wick. After edits, the first occupied voxel on each ray receives its specified material. A shared edge has a single palette index. Reconcile conflicting colors in the drawings. Glass counts as occupied even at low alpha.
 

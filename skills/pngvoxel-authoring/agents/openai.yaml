@@ -1,4 +1,4 @@
 interface:
   display_name: "PNGvoxel Authoring"
   short_description: "Build and verify voxel art from six pixel views"
-  default_prompt: "Use $pngvoxel-authoring to draw six orthographic views of a brass observatory, generate its voxel layers and validate the exported model."
+  default_prompt: "Use $pngvoxel-authoring to draw six orthographic pixel art views of my subject in the requested style, generate its voxel layers and validate the exported model."
